@@ -151,9 +151,22 @@ function draw(){
   $('msg').style.display = s.length>1 ? 'none' : 'flex';
   if (s.length < 2) return;
   const col = getComputedStyle(document.documentElement).getPropertyValue(range && (s[s.length-1].v>=s[0].v)?'--up':'--down').trim();
-  let mn = Math.min(...s.map(p=>p.v)), mx = Math.max(...s.map(p=>p.v)); const pad=(mx-mn)*.12||.01; mn-=pad; mx+=pad;
+  // Fechamento anterior: último preço ÷ (1 + variação do dia)
+  const prev = last && isFinite(last.pct) ? last.bid / (1 + last.pct/100) : null;
+  const vals = s.map(p=>p.v).concat(prev ? [prev] : []);
+  let mn = Math.min(...vals), mx = Math.max(...vals); const pad=(mx-mn)*.12||.01; mn-=pad; mx+=pad;
   const t0 = s[0].t, t1 = s[s.length-1].t, top = 50, bot = H-8;
   pts = s.map(p=>({x:8+(p.t-t0)/(t1-t0)*(W-16), y:top+(mx-p.v)/(mx-mn)*(bot-top), p}));
+  if (prev) {
+    const py = top+(mx-prev)/(mx-mn)*(bot-top);
+    ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle='#ffffff66'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(0,py); ctx.lineTo(W,py); ctx.stroke(); ctx.restore();
+    const lbl = 'Prev close R$ ' + fmt(prev);
+    ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'; const tw = ctx.measureText(lbl).width;
+    const ly = py < top + 18 ? py + 16 : py - 7;
+    ctx.fillStyle='#0b0b0dcc'; ctx.fillRect(W-tw-18, ly-12, tw+10, 16);
+    ctx.fillStyle='#ffffffb3'; ctx.fillText(lbl, W-tw-13, ly);
+  }
   const g = ctx.createLinearGradient(0,top,0,H); g.addColorStop(0,col+'55'); g.addColorStop(1,col+'05');
   ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); ctx.lineTo(pts[pts.length-1].x,H); ctx.lineTo(pts[0].x,H); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
   ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.stroke();
